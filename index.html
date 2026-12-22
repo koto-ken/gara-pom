@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ガラポンくじ引き</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;background:linear-gradient(#fff6e0,#ffe0b2);min-height:100vh;color:#333}
+.screen{display:none;min-height:100vh;padding:16px;max-width:480px;margin:0 auto}
+.screen.active{display:block}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:44px}
+h1{font-size:20px;margin:0}
+.icon-btn{width:44px;height:44px;border:none;border-radius:50%;background:#fff;font-size:22px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2);color:#333}
+.icon-btn:disabled{opacity:.4}
+.stage{display:flex;flex-direction:column;align-items:center;margin-top:16px}
+#machine{cursor:pointer;max-width:100%;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+#machine.disabled{cursor:not-allowed;opacity:.6}
+.btn{background:#e53935;color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:18px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #8e0000;margin-top:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sub{background:#fff;color:#333;box-shadow:0 3px 0 #bbb;border:1px solid #ccc;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer}
+.btn-danger{background:#fff;color:#c62828;border:1px solid #c62828;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer}
+.msg{min-height:22px;color:#c62828;font-size:14px;margin-top:10px;text-align:center}
+.hint{font-size:12px;color:#777;margin-top:6px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.card h2{font-size:16px;margin:0 0 10px}
+.prow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.sw{width:16px;height:16px;border-radius:50%;flex:none}
+.prow input{padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+.nm{flex:1;min-width:0}
+.ct{width:72px}
+.del{width:36px;height:36px;border:none;border-radius:8px;background:#eee;cursor:pointer;flex:none}
+.add{width:100%;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #eee;padding:8px 4px;text-align:center}
+th{background:#fafafa}
+td:first-child,th:first-child{text-align:left}
+tr.tot td{font-weight:bold;background:#fff8e1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:340px;text-align:center}
+.modal .lbl{font-size:16px;color:#555}
+.res{font-size:34px;font-weight:bold;margin:12px 0 20px;padding:14px;border-radius:12px;border:4px solid #ccc;word-break:break-all}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e53935">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ガラポン">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+
+<div id="main" class="screen active">
+  <header>
+    <h1>ガラポンくじ引き</h1>
+    <button class="icon-btn" id="gear" aria-label="設定">⚙</button>
+  </header>
+  <div class="stage">
+    <svg id="machine" viewBox="0 0 240 230" width="260" aria-label="ガラポン">
+  <line x1="0" y1="222" x2="240" y2="222" stroke="#000" stroke-width="3"/>
+  <rect x="34" y="200" width="34" height="18" fill="#9e9e9e" stroke="#000" stroke-width="2.5"/>
+  <g id="drumRot">
+    <polygon points="195.8,131.4 151.4,175.8 88.6,175.8 44.2,131.4 44.2,68.6 88.6,24.2 151.4,24.2 195.8,68.6" fill="#e07b25" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="120" cy="36" r="5" fill="#b25c12"/>
+    <circle cx="120" cy="164" r="5" fill="#b25c12"/>
+    <circle cx="56" cy="100" r="5" fill="#b25c12"/>
+    <circle cx="184" cy="100" r="5" fill="#b25c12"/>
+  </g>
+  <rect x="56" y="128" width="14" height="22" rx="3" transform="rotate(-20 63 139)" fill="#9e9e9e" stroke="#000" stroke-width="2.5"/>
+  <path d="M86,222 L104,104 Q120,88 136,104 L154,222 Z" fill="#8c8c8c" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M108,222 L112,150 Q120,140 128,150 L132,222 Z" fill="#c4c4c4" stroke="#000" stroke-width="2"/>
+  <line x1="120" y1="100" x2="120" y2="134" stroke="#000" stroke-width="3"/>
+  <circle cx="120" cy="100" r="11" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+  <circle cx="120" cy="138" r="5" fill="#e6e6e6" stroke="#000" stroke-width="2.5"/>
+  <g id="ballG" opacity="0"><circle cx="0" cy="0" r="9" id="ball" fill="#e60012" stroke="#000" stroke-width="2"/></g>
+</svg>
+    <button class="btn" id="spinBtn">ガラポンをまわす</button>
+    <div class="msg" id="msg"></div>
+    <div class="hint">ガラポンをタップしてもまわせます</div>
+  </div>
+</div>
+
+<div id="settings" class="screen">
+  <header>
+    <button class="btn-sub" id="backBtn">← 戻る</button>
+    <h1>設定</h1>
+    <span style="width:60px"></span>
+  </header>
+
+  <div class="card">
+    <h2>くじのあたり設定</h2>
+    <div id="prizeList"></div>
+    <button class="btn-sub add" id="addPrize">＋ あたりを追加</button>
+  </div>
+
+  <div class="card">
+    <h2>現在までの数量</h2>
+    <table>
+      <thead id="statsHead"></thead>
+      <tbody id="stats"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>リセット</h2>
+    <p style="font-size:13px;margin:0 0 10px;color:#555">排出済みの数をすべて0に戻します（くじの数・賞の設定は残ります）。</p>
+    <button class="btn-danger" id="resetBtn">排出数をリセット</button>
+  </div>
+</div>
+
+<div class="overlay" id="result">
+  <div class="modal">
+    <div class="lbl">結果</div>
+    <div class="res" id="resName">-</div>
+    <button class="btn" id="closeResult" style="margin-top:0">閉じる</button>
+  </div>
+</div>
+
+<script>
+const KEY = 'gapon-kuji-v1';
+const PALETTE = ['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#00acc1','#6d4c41','#f06292','#757575'];
+const $ = id => document.getElementById(id);
+let state = load();
+let busy = false;
+let angle = 0;
+
+function defaultState(){
+  return {
+    nextId: 5,
+    prizes: [
+      {id:1, name:'1等', count:3, color:PALETTE[0]},
+      {id:2, name:'2等', count:7, color:PALETTE[2]},
+      {id:3, name:'3等', count:15, color:PALETTE[4]},
+      {id:4, name:'はずれ', count:25, color:PALETTE[9]}
+    ],
+    drawn: {}
+  };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.prizes) && s.drawn) return s;
+  }catch(e){}
+  return defaultState();
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function remainingOf(p){
+  return Math.max(0, (+p.count || 0) - (state.drawn[p.id] || 0));
+}
+function totals(){
+  let c = 0, d = 0, r = 0;
+  state.prizes.forEach(p => {
+    c += (+p.count || 0);
+    d += (state.drawn[p.id] || 0);
+    r += remainingOf(p);
+  });
+  return {c, d, r};
+}
+function pickPrize(){
+  const pool = state.prizes.filter(p => remainingOf(p) > 0);
+  const total = pool.reduce((a, p) => a + remainingOf(p), 0);
+  if(total === 0) return null;
+  let r = Math.floor(Math.random() * total);
+  for(const p of pool){
+    r -= remainingOf(p);
+    if(r < 0) return p;
+  }
+  return pool[pool.length - 1];
+}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(name).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderMain(){
+  const t = totals();
+  const out = t.r === 0;
+  $('spinBtn').disabled = busy || out;
+  $('machine').classList.toggle('disabled', busy || out);
+  $('msg').textContent = out ? 'くじは終了しました（設定画面からリセットできます）' : '';
+}
+
+function animate(duration, step, done){
+  const start = performance.now();
+  function frame(now){
+    const t = Math.min(1, (now - start) / duration);
+    step(t);
+    if(t < 1) requestAnimationFrame(frame); else if(done) done();
+  }
+  requestAnimationFrame(frame);
+}
+
+function spin(){
+  if(busy) return;
+  const p = pickPrize();
+  if(!p){ renderMain(); return; }
+  busy = true;
+  $('spinBtn').disabled = true;
+  $('machine').classList.add('disabled');
+  $('gear').disabled = true;
+  $('msg').textContent = '';
+
+  const ballG = $('ballG');
+  const ball = $('ball');
+  ballG.setAttribute('opacity', '0');
+  ball.setAttribute('fill', p.color);
+
+  const from = angle;
+  const to = angle + 1080 + Math.floor(Math.random() * 360) + 360;
+  const drum = $('drumRot');
+  animate(2800, t => {
+    const e = 1 - Math.pow(1 - t, 3);
+    angle = from + (to - from) * e;
+    drum.setAttribute('transform', 'rotate(' + angle.toFixed(1) + ' 120 100)');
+  }, () => {
+    angle = to;
+    dropBall(() => {
+      state.drawn[p.id] = (state.drawn[p.id] || 0) + 1;
+      save();
+      showResult(p);
+    });
+  });
+}
+
+function dropBall(done){
+  const ballG = $('ballG');
+  animate(700, t => {
+    const x = 66 + (50 - 66) * t;
+    const bounce = t < 0.75 ? Math.pow(t / 0.75, 2) : 1 - 0.12 * Math.sin((t - 0.75) / 0.25 * Math.PI);
+    const y = 140 + (190 - 140) * bounce;
+    ballG.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')');
+    ballG.setAttribute('opacity', '1');
+  }, done);
+}
+
+function showResult(p){
+  const el = $('resName');
+  el.textContent = p.name;
+  el.style.borderColor = p.color;
+  el.style.color = p.color === '#fdd835' ? '#b28704' : p.color;
+  $('result').classList.add('show');
+}
+
+function closeResult(){
+  $('result').classList.remove('show');
+  $('ballG').setAttribute('opacity', '0');
+  busy = false;
+  $('gear').disabled = false;
+  renderMain();
+}
+
+/* ---------- 設定画面 ---------- */
+function renderSettings(){
+  const list = $('prizeList');
+  list.innerHTML = '';
+  state.prizes.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    row.innerHTML =
+      '<span class="sw" style="background:' + esc(p.color) + '"></span>' +
+      '<input type="text" class="nm" maxlength="20" data-id="' + p.id + '" data-field="name" value="' + esc(p.name) + '">' +
+      '<input type="number" class="ct" min="0" inputmode="numeric" data-id="' + p.id + '" data-field="count" value="' + esc(p.count) + '">' +
+      '<button class="del" data-id="' + p.id + '" aria-label="削除">✕</button>';
+    list.appendChild(row);
+  });
+  if(state.prizes.length === 0){
+    list.innerHTML = '<p style="font-size:13px;color:#777">あたりがありません。下のボタンで追加してください。</p>';
+  }
+  renderStats();
+}
+
+function renderStats(){
+  $('statsHead').innerHTML = '<tr><th>賞</th><th>くじの数</th><th>排出済み</th><th>残り</th></tr>';
+  let rows = state.prizes.map(p =>
+    '<tr><td>' + esc(p.name) + '</td><td>' + (+p.count || 0) + '</td><td>' +
+    (state.drawn[p.id] || 0) + '</td><td>' + remainingOf(p) + '</td></tr>'
+  ).join('');
+  const t = totals();
+  rows += '<tr class="tot"><td>総数</td><td>' + t.c + '</td><td>' + t.d + '</td><td>' + t.r + '</td></tr>';
+  $('stats').innerHTML = rows;
+}
+
+$('prizeList').addEventListener('input', e => {
+  const id = +e.target.dataset.id;
+  const p = state.prizes.find(x => x.id === id);
+  if(!p) return;
+  if(e.target.dataset.field === 'name'){
+    p.name = e.target.value;
+  } else if(e.target.dataset.field === 'count'){
+    p.count = Math.max(0, parseInt(e.target.value, 10) || 0);
+  }
+  save();
+  renderStats();
+});
+
+$('prizeList').addEventListener('click', e => {
+  const btn = e.target.closest('.del');
+  if(!btn) return;
+  const id = +btn.dataset.id;
+  const p = state.prizes.find(x => x.id === id);
+  if(!p) return;
+  if(!confirm('「' + p.name + '」を削除しますか？')) return;
+  state.prizes = state.prizes.filter(x => x.id !== id);
+  delete state.drawn[id];
+  save();
+  renderSettings();
+});
+
+$('addPrize').onclick = () => {
+  const id = state.nextId++;
+  state.prizes.push({
+    id: id,
+    name: '新しい賞',
+    count: 1,
+    color: PALETTE[state.prizes.length % PALETTE.length]
+  });
+  save();
+  renderSettings();
+};
+
+$('resetBtn').onclick = () => {
+  if(!confirm('排出済みの数をすべて0に戻します。よろしいですか？')) return;
+  state.drawn = {};
+  save();
+  renderSettings();
+};
+
+/* ---------- 画面遷移・イベント ---------- */
+$('gear').onclick = () => {
+  if(busy) return;
+  renderSettings();
+  showScreen('settings');
+};
+$('backBtn').onclick = () => {
+  showScreen('main');
+  renderMain();
+};
+$('spinBtn').onclick = spin;
+$('machine').onclick = spin;
+$('closeResult').onclick = closeResult;
+$('result').addEventListener('click', e => {
+  if(e.target === $('result')) closeResult();
+});
+
+renderMain();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+</script>
+</body>
+</html>
