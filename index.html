@@ -146,6 +146,54 @@ function load(){
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  pushRemote();
+}
+
+/* ---------- Supabase 共有保存 ---------- */
+const SB_URL = 'https://jjxhtzfdmtuxascqqlbp.supabase.co';
+const SB_KEY = 'sb_publishable_0xTGh-3zTSqPvrCTjUie_g_bQdp4Dfj';
+const SB_ROW = SB_URL + '/rest/v1/gapon_state?id=eq.main';
+const SB_HEADERS = {'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'};
+let pulling = false;
+
+async function pushRemote(){
+  try{
+    await fetch(SB_ROW, {
+      method: 'PATCH',
+      headers: Object.assign({'Prefer': 'return=minimal'}, SB_HEADERS),
+      body: JSON.stringify({data: state, updated_at: new Date().toISOString()})
+    });
+  }catch(e){ console.warn('保存に失敗しました', e); }
+}
+
+async function pullRemote(){
+  if(busy || pulling) return;
+  pulling = true;
+  try{
+    const res = await fetch(SB_ROW + '&select=data', {headers: SB_HEADERS});
+    const rows = await res.json();
+    const remote = rows && rows[0] && rows[0].data;
+    if(remote && Array.isArray(remote.prizes)){
+      if(busy) return;
+      state = remote;
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+      if($('settings').classList.contains('active')) renderSettings();
+      else if(!busy) renderMain();
+    } else {
+      await pushRemote();
+    }
+  }catch(e){
+    console.warn('共有データの取得に失敗しました。端末内のデータを使います', e);
+  }finally{
+    pulling = false;
+  }
+}
+
+async function spinLocal(){
+  if(busy) return;
+  await pullRemote();
+  if(busy) return;
+  spinLocal();
 }
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -351,6 +399,9 @@ $('result').addEventListener('click', e => {
 });
 
 renderMain();
+pullRemote();
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') pullRemote(); });
+window.addEventListener('focus', () => pullRemote());
 </script>
 <script>
 if('serviceWorker' in navigator){
