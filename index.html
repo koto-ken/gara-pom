@@ -107,6 +107,12 @@ tr.tot td{font-weight:bold;background:#fff8e1}
     <p style="font-size:13px;margin:0 0 10px;color:#555">排出済みの数をすべて0に戻します（くじの数・賞の設定は残ります）。</p>
     <button class="btn-danger" id="resetBtn">排出数をリセット</button>
   </div>
+
+  <div class="card">
+    <h2>リセット履歴</h2>
+    <div id="history"></div>
+    <button class="btn-danger" id="clearHistoryBtn" style="margin-top:10px">履歴を削除</button>
+  </div>
 </div>
 
 <div class="overlay" id="result">
@@ -134,13 +140,14 @@ function defaultState(){
       {id:3, name:'3等', count:15, color:PALETTE[4]},
       {id:4, name:'はずれ', count:25, color:PALETTE[9]}
     ],
-    drawn: {}
+    drawn: {},
+    history: []
   };
 }
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(KEY));
-    if(s && Array.isArray(s.prizes) && s.drawn) return s;
+    if(s && Array.isArray(s.prizes) && s.drawn){ if(!Array.isArray(s.history)) s.history = []; return s; }
   }catch(e){}
   return defaultState();
 }
@@ -178,6 +185,7 @@ async function pullRemote(){
     if(remote && Array.isArray(remote.prizes)){
       if(busy) return;
       state = remote;
+      if(!Array.isArray(state.history)) state.history = [];
       try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
       if($('settings').classList.contains('active')) renderSettings();
       else if(!busy) renderMain();
@@ -325,6 +333,33 @@ function renderSettings(){
     list.innerHTML = '<p style="font-size:13px;color:#777">あたりがありません。下のボタンで追加してください。</p>';
   }
   renderStats();
+  renderHistory();
+}
+
+function fmtDate(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return String(iso);
+  return d.toLocaleString('ja-JP', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+function renderHistory(){
+  const box = $('history');
+  const list = state.history || [];
+  if(list.length === 0){
+    box.innerHTML = '<p style="font-size:13px;color:#777;margin:0 0 10px">履歴はありません。リセットするとここに記録されます。</p>';
+    $('clearHistoryBtn').disabled = true;
+    return;
+  }
+  $('clearHistoryBtn').disabled = false;
+  box.innerHTML = list.slice().reverse().map(h => {
+    const rows = (h.prizes || []).map(p =>
+      '<tr><td>' + esc(p.name) + '</td><td>' + (+p.count || 0) + '</td><td>' + (+p.drawn || 0) + '</td></tr>'
+    ).join('') +
+    '<tr class="tot"><td>総数</td><td>' + (+h.total.count || 0) + '</td><td>' + (+h.total.drawn || 0) + '</td></tr>';
+    return '<div style="margin-bottom:14px"><div style="font-size:14px;font-weight:bold;margin-bottom:6px">' +
+      esc(fmtDate(h.date)) + '</div><table><thead><tr><th>賞</th><th>くじの数</th><th>排出済み</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div>';
+  }).join('');
 }
 
 function renderStats(){
@@ -378,12 +413,26 @@ $('addPrize').onclick = () => {
 
 $('resetBtn').onclick = () => {
   if(!confirm('排出済みの数をすべて0に戻します。よろしいですか？')) return;
+  const t = totals();
+  if(!Array.isArray(state.history)) state.history = [];
+  state.history.push({
+    date: new Date().toISOString(),
+    prizes: state.prizes.map(p => ({name: p.name, count: +p.count || 0, drawn: state.drawn[p.id] || 0})),
+    total: {count: t.c, drawn: t.d}
+  });
   state.drawn = {};
   save();
   renderSettings();
 };
 
 /* ---------- 画面遷移・イベント ---------- */
+$('clearHistoryBtn').onclick = () => {
+  if(!confirm('リセット履歴をすべて削除します。よろしいですか？')) return;
+  state.history = [];
+  save();
+  renderSettings();
+};
+
 $('gear').onclick = () => {
   if(busy) return;
   renderSettings();
